@@ -174,3 +174,40 @@ def start_scanner(cfg: Config, log: LogBus, usb_lock: threading.Lock,
     thread.started.connect(worker.start)
     thread.start()
     return thread, worker
+
+
+class FnWorker(QThread):
+    """Runs one engine function off the UI thread; emits its result or error.
+    Used by the Repair and Screenlock screens (short, read-only adb work)."""
+
+    done = Signal(object)        # the function's return value
+    failed = Signal(str)
+
+    def __init__(self, fn) -> None:
+        super().__init__()
+        self.fn = fn
+
+    def run(self) -> None:
+        try:
+            self.done.emit(self.fn())
+        except Exception as exc:
+            self.failed.emit(f"{exc}\n{traceback.format_exc(limit=3)}")
+
+
+class BackupWorker(QThread):
+    """Runs BackupManager.create off the UI thread (adb pull + encrypt)."""
+
+    done = Signal(object)        # BackupResult
+    failed = Signal(str)
+
+    def __init__(self, manager, device: Device, ticket_id: str,
+                 job: Job | None = None) -> None:
+        super().__init__()
+        self.manager, self.device = manager, device
+        self.ticket_id, self.job = ticket_id, job
+
+    def run(self) -> None:
+        try:
+            self.done.emit(self.manager.create(self.device, self.ticket_id, self.job))
+        except Exception as exc:
+            self.failed.emit(f"{exc}\n{traceback.format_exc(limit=3)}")

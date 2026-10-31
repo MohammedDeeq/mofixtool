@@ -10,13 +10,17 @@ from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel,
 from .. import __version__
 from . import theme
 from .context import AppContext
+from .backup import BackupPage
 from .dashboard import DashboardPage
 from .diagnose import DiagnosePage
 from .firmware import FirmwarePage
+from .repair import RepairPage
+from .screenlock import ScreenlockPage
 from .widgets import label
 
 NAV = [("dashboard", "▦   Guddiga"), ("diagnose", "∿   Baaritaan"),
-       ("firmware", "ϟ   Firmware")]
+       ("repair", "⚒   Hagaajin"), ("firmware", "ϟ   Firmware"),
+       ("backup", "⭳   Backup"), ("screenlock", "⚿   Quful")]
 
 
 class MainWindow(QMainWindow):
@@ -36,7 +40,10 @@ class MainWindow(QMainWindow):
         self.pages = {
             "dashboard": DashboardPage(ctx),
             "diagnose": DiagnosePage(ctx),
+            "repair": RepairPage(ctx),
             "firmware": FirmwarePage(ctx),
+            "backup": BackupPage(ctx),
+            "screenlock": ScreenlockPage(ctx),
         }
         self.stack = QStackedWidget()
         for page in self.pages.values():
@@ -110,6 +117,11 @@ class MainWindow(QMainWindow):
                                 "Flash ayaa socda. Ha xirin barnaamijka ilaa uu dhammaado.")
             event.ignore()
             return
-        if self.pages["diagnose"].busy():
-            self.pages["diagnose"].worker.wait(60_000)
+        busy = [k for k in ("diagnose", "repair", "backup", "screenlock")
+                if self.pages[k].busy()]
+        if busy:
+            QMessageBox.warning(self, "Mofixtool",
+                                "Hawl ayaa socota — sug inta ay dhammaanayso.")
+            event.ignore()
+            return
         event.accept()

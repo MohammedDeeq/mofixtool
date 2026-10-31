@@ -1,15 +1,32 @@
 # -*- mode: python ; coding: utf-8 -*-
-from PyInstaller.utils.hooks import collect_submodules
+import os
+import sys
+
+from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 hiddenimports = []
 hiddenimports += collect_submodules('mofixtool')
+
+# cryptography ships a compiled _rust module (AES-GCM backup) — bundle its
+# binaries/data explicitly so the packaged app can import it.
+crypto_datas, crypto_binaries, crypto_hidden = collect_all('cryptography')
+hiddenimports += crypto_hidden
+
+# This Python 3.15 build ships abi3t-compat/python3t.dll so free-threaded
+# abi3 wheels (cryptography's _rust.pyd links python3t.dll) load on the GIL
+# build. PyInstaller doesn't know about it, so bundle it next to the app.
+for _cand in (os.path.join(sys.base_prefix, "abi3t-compat", "python3t.dll"),
+              os.path.join(sys.base_prefix, "python3t.dll")):
+    if os.path.isfile(_cand):
+        crypto_binaries.append((_cand, "."))
+        break
 
 
 a = Analysis(
     ['mofixtool_gui.py'],
     pathex=[],
-    binaries=[],
-    datas=[],
+    binaries=crypto_binaries,
+    datas=crypto_datas,
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},

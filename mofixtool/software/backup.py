@@ -39,14 +39,24 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import BinaryIO, Optional
 
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 from ..config import Config, CONFIG
 from ..core.adb import Adb
 from ..core.device import Device, Mode
 from ..core.jobs import Job, State
 from ..core.logbus import LogBus
+
+
+def _aesgcm():
+    """Import AES-GCM lazily, so importing this module (e.g. the GUI loading)
+    never pulls in cryptography's compiled backend until a backup actually
+    runs. Keeps startup light and packaging simpler."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return AESGCM
+
+
+def _invalid_tag():
+    from cryptography.exceptions import InvalidTag
+    return InvalidTag
 
 FORMAT = "mofix-backup/1"
 MAGIC = b"MFXB1\n"
@@ -136,7 +146,7 @@ class KeyStore:
         key = self.get(ticket_id)
         if key is not None:
             return key
-        key = AESGCM.generate_key(bit_length=256)
+        key = _aesgcm().generate_key(bit_length=256)
         fd = os.open(self._path(ticket_id), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "wb") as fh:
             fh.write(key)
@@ -157,7 +167,7 @@ def _aad(ctx: str, index: int, final: bool) -> bytes:
 
 def encrypt_stream(src: BinaryIO, dst: BinaryIO, key: bytes, ctx: str) -> str:
     """Encrypt src into dst. Returns sha256 of the plaintext."""
-    gcm = AESGCM(key)
+    gcm = _aesgcm()(key)
     digest = hashlib.sha256()
     dst.write(MAGIC)
     index = 0
@@ -179,7 +189,7 @@ def decrypt_stream(src: BinaryIO, dst: BinaryIO, key: bytes, ctx: str) -> str:
     Returns sha256 of the plaintext."""
     if src.read(len(MAGIC)) != MAGIC:
         raise BackupError("Faylku ma aha backup Mofixtool (magic khaldan).")
-    gcm = AESGCM(key)
+    gcm = _aesgcm()(key)
     digest = hashlib.sha256()
     index = 0
     head = src.read(_NONCE + 4)
@@ -194,7 +204,7 @@ def decrypt_stream(src: BinaryIO, dst: BinaryIO, key: bytes, ctx: str) -> str:
         final = not head
         try:
             pt = gcm.decrypt(nonce, ct, _aad(ctx, index, final))
-        except InvalidTag:
+        except _invalid_tag():
             raise BackupError("Furaha waa khalad ama backup-ka waa la beddelay "
                               f"(chunk {index}).") from None
         digest.update(pt)

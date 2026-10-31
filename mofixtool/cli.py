@@ -9,6 +9,7 @@ and Android platform-tools installed. Commands:
   mofixtool diagnose <serial>      run the full diagnostic suite + report
   mofixtool frp <serial>           check account-lock (FRP) state + guidance
   mofixtool screenlock <serial>    forgotten screen-lock recovery plan + ticket
+  mofixtool repair <serial>        detect software fault + safe fix steps
   mofixtool firmware list          list the firmware library
   mofixtool helper status|install|test <serial> ...   on-device helper app
 
@@ -29,6 +30,7 @@ from .diagnostics.helper import HelperClient, HelperError
 from .software import reset as reset_mod
 from .software.firmware import FirmwareLibrary
 from .software import screenlock as screenlock_mod
+from .software import faults as faults_mod
 from .report import builder
 
 
@@ -156,6 +158,30 @@ def cmd_helper(ns: argparse.Namespace) -> int:
     return 0 if all(r.status.value != "fail" for r in results) else 2
 
 
+def cmd_repair(ns: argparse.Namespace) -> int:
+    d = _find(ns.serial)
+    if not d:
+        print("Qalab lama helin.", file=sys.stderr)
+        return 1
+    report = faults_mod.detect(d, Adb(CONFIG))
+    print(f"Cillad   : {report.fault.value} ({report.confidence})")
+    print(f"Caddayn  : {report.evidence}")
+    if report.metrics:
+        print(f"Metrics  : {report.metrics}")
+    if not report.steps:
+        print("Qorshe   : (lama baahan)")
+        return 0
+    print("Qorshe hagaajin (kan ugu yar khatarta marka hore):")
+    for i, s in enumerate(report.steps, 1):
+        tag = "XOG-TIRTIR" if s.destructive else ("TOOS" if s.auto else "GACANTA")
+        print(f"  {i}. [{tag:<10}] {s.title}")
+        if s.detail:
+            print(f"                  {s.detail}")
+    print("\nFulinta tallaabooyinka ammaanka ah: isticmaal RepairRunner "
+          "(consent kadib tallaabooyinka xog-tirtirka ah).", file=sys.stderr)
+    return 0 if report.fault.value == "none" else 2
+
+
 def cmd_screenlock(ns: argparse.Namespace) -> int:
     d = _find(ns.serial)
     if not d:
@@ -195,6 +221,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="forgotten screen-lock recovery plan (owner-first)")
     ps.add_argument("serial")
     ps.set_defaults(func=cmd_screenlock)
+
+    pr = sub.add_parser("repair", help="detect software fault + fix plan")
+    pr.add_argument("serial")
+    pr.set_defaults(func=cmd_repair)
 
     pw = sub.add_parser("firmware")
     pw.add_argument("fw_cmd", choices=["list"])

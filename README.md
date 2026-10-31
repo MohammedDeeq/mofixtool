@@ -44,6 +44,7 @@ python -m mofixtool info <serial>           # xogta qalabka
 python -m mofixtool diagnose <serial> --tech "Axmed"   # baaritaan + warbixin
 python -m mofixtool frp <serial>            # xaalada account-ka xiran + hage
 python -m mofixtool screenlock <serial>     # quful la iloobay: qorshe soo celin (milkiile hore)
+python -m mofixtool repair <serial>         # ogaanshaha cillad software + qorshe hagaajin
 python -m mofixtool firmware list           # firmware library
 python -m mofixtool diagnose <serial> --guided          # + touch/sensor/kamarad/audio
 python -m mofixtool helper install <serial> helper-app/dist/mofix-helper-0.2.0-debug.apk
@@ -109,7 +110,7 @@ mofixtool/
     helper.py            # on-device helper app protocol (adb intent + file/logcat)
     guided.py            # touch / sensors / camera / audio loop -> DiagResult
   software/
-    faults.py            # software fault classification + fix plan
+    faults.py            # software fault detect (bootloop/panic/crash/full) + repair runner
     firmware.py          # library, SHA-256, pre-flight, flasher
     reset.py             # consented reset + FRP detection (no bypass)
     screenlock.py        # forgotten screen-lock: owner-first recovery plan

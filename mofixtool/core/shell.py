@@ -2,7 +2,13 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from dataclasses import dataclass
+
+# On Windows a GUI (windowed) app spawns each adb/fastboot call in its own
+# console, which flashes a black window on every scan. CREATE_NO_WINDOW keeps
+# those child processes headless. No effect on other platforms / the CLI.
+_NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 
 
 @dataclass
@@ -34,6 +40,7 @@ def run(args: list[str], timeout: int = 30, check: bool = False) -> CmdResult:
             capture_output=True,
             text=True,
             timeout=timeout,
+            creationflags=_NO_WINDOW,
         )
         res = CmdResult(args, proc.returncode, proc.stdout.strip(),
                         proc.stderr.strip())

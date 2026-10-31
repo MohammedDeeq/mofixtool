@@ -177,9 +177,25 @@ def cmd_repair(ns: argparse.Namespace) -> int:
         print(f"  {i}. [{tag:<10}] {s.title}")
         if s.detail:
             print(f"                  {s.detail}")
-    print("\nFulinta tallaabooyinka ammaanka ah: isticmaal RepairRunner "
-          "(consent kadib tallaabooyinka xog-tirtirka ah).", file=sys.stderr)
-    return 0 if report.fault.value == "none" else 2
+    if not ns.run:
+        print("\nHalkan waa qorshe kaliya. Si aad u fuliso tallaabooyinka "
+              "ammaanka ah (xog-ilaalin), ku dar --run.", file=sys.stderr)
+        return 0 if report.fault.value == "none" else 2
+
+    # --run: execute only the non-destructive steps. Data-erasing steps stop
+    # and require the consent gate (not gathered here), so --run never wipes.
+    log = LogBus(CONFIG.logs_dir)
+    log.subscribe(lambda ln: print(ln.pretty(), file=sys.stderr))
+    out = faults_mod.RepairRunner(CONFIG, log).run(report, d, Adb(CONFIG))
+    print("\nFulinta:")
+    for s in out.done_steps:
+        print(f"  ✓ {s}")
+    if out.stopped_at:
+        print(f"\nWaa la joojiyay: {out.stopped_at}")
+        print(f"U baahan   : {out.needs}")
+    print(f"\n{out.message}")
+    print(f"Job        : {out.job.id} · {out.job.state.value}")
+    return 0 if out.job.state.value in ("DONE", "VERIFYING") else 2
 
 
 def cmd_screenlock(ns: argparse.Namespace) -> int:
@@ -224,6 +240,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     pr = sub.add_parser("repair", help="detect software fault + fix plan")
     pr.add_argument("serial")
+    pr.add_argument("--run", action="store_true",
+                    help="execute the non-destructive fix steps (never wipes)")
     pr.set_defaults(func=cmd_repair)
 
     pw = sub.add_parser("firmware")

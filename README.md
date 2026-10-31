@@ -36,6 +36,23 @@ pip install -r requirements.txt
 python -m mofixtool doctor
 ```
 
+## Desktop app (command-ga looga maarmo)
+
+Si aad u hesho `Mofixtool.exe` oo lagu furo **double-click** (command looma baahna):
+
+```powershell
+# 1. hal mar, dhis .exe-ga
+powershell -ExecutionPolicy Bypass -File packaginguild.ps1
+# -> dist\Mofixtool\Mofixtool.exe
+
+# 2. (ikhtiyaari) shortcut desktop-ka
+powershell -ExecutionPolicy Bypass -File packaging\make-shortcut.ps1
+```
+
+Kadib, `Mofixtool.exe` ama shortcut-ka desktop-ka ayaad double-click gareysaa.
+Wuu u baahan yahay `adb`/`fastboot` (Android platform-tools) — si toos ayuu uga
+helaa Android SDK-ga ama `MOFIX_ADB`.
+
 ## Isticmaal (CLI engine)
 
 ```bash

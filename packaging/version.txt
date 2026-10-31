@@ -1,0 +1,4 @@
+Mofixtool desktop build.
+Launch: double-click Mofixtool.exe (dist/Mofixtool/Mofixtool.exe).
+No command line needed. Requires Android platform-tools (adb/fastboot) on the
+machine; Mofixtool auto-detects the Android SDK or MOFIX_ADB.

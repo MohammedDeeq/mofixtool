@@ -18,3 +18,7 @@ helper-app/dist/*.apk
 
 # Mofixtool runtime data (never commit customer data / keys)
 *.sqlite3
+
+# PyInstaller desktop build
+/build/
+/dist/

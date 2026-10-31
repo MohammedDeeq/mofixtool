@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import dataclasses
 
-from PySide6.QtCore import Qt, QThread, Slot
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout,
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QThread, Signal, Slot
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox,
+                               QFileDialog, QFormLayout, QHBoxLayout,
                                QLineEdit, QListWidget, QListWidgetItem,
                                QMessageBox, QPlainTextEdit, QProgressBar,
                                QPushButton, QScrollArea, QVBoxLayout, QWidget)
@@ -169,8 +172,11 @@ class FirmwarePage(QWidget):
         lib_label = label("Library: firmware/index.json", "Hint")
         lib_label.setToolTip(str(self.library.index_path))
         lib_row.addWidget(lib_label, 1)
+        add_btn = QPushButton("Ku dar firmware")
+        add_btn.clicked.connect(self.add_firmware)
         reload_btn = QPushButton("Dib u akhri")
         reload_btn.clicked.connect(self.reload_library)
+        lib_row.addWidget(add_btn)
         lib_row.addWidget(reload_btn)
         pick.body.addLayout(lib_row)
         left.addWidget(pick)
@@ -280,6 +286,38 @@ class FirmwarePage(QWidget):
             self._last_dev = key
             self.reload_library()
         self._consent_changed()      # the record carries the device serial
+
+    @Slot()
+    def add_firmware(self) -> None:
+        """Pick a firmware file + its metadata, then register it (copies the
+        file into the library on a worker thread)."""
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Dooro faylka firmware", "",
+            "Firmware (*.zip *.tar *.tar.md5 *.img *.bin);;Dhammaan (*)")
+        if not path:
+            return
+        dev = self.ctx.current()
+        dlg = _AddDialog(self, Path(path).name,
+                         default_model=(dev.model if dev else ""))
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        meta = dlg.values()
+        if not meta["model"] or not meta["version"]:
+            QMessageBox.warning(self, "Firmware", "Model iyo Version waa qasab.")
+            return
+        self.fw_info.setText(f"Lagu darayaa… {Path(path).name} (koobiyeyn + sha256)")
+        self._add_worker = _AddWorker(self.library, Path(path), meta)
+        self._add_worker.done.connect(self._on_added)
+        self._add_worker.failed.connect(
+            lambda m: QMessageBox.warning(self, "Firmware", f"Ku dari waa fashilmay:\n{m}"))
+        self._add_worker.start()
+
+    @Slot(object)
+    def _on_added(self, fw) -> None:
+        self.fw_info.setText(f"✓ Lagu daray: {fw.model} · {fw.version} · "
+                             f"{fw.size_bytes / 1e9:.2f} GB")
+        self.ctx.log.info(f"firmware la daray: {fw.model} {fw.version}")
+        self.reload_library()
 
     @Slot()
     def reload_library(self) -> None:
@@ -533,3 +571,59 @@ class FirmwarePage(QWidget):
 
     def busy(self) -> bool:
         return self.flash_worker is not None
+
+
+class _AddWorker(QThread):
+    """Register a firmware file off the UI thread (copy GB file + sha256)."""
+
+    done = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, library: FirmwareLibrary, path: Path, meta: dict) -> None:
+        super().__init__()
+        self.library, self.path, self.meta = library, path, meta
+
+    def run(self) -> None:
+        try:
+            self.done.emit(self.library.add(
+                self.path, model=self.meta["model"], region=self.meta["region"],
+                version=self.meta["version"], android=self.meta["android"],
+                tool=self.meta["tool"]))
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class _AddDialog(QDialog):
+    """Collects the firmware metadata the library needs."""
+
+    def __init__(self, parent, filename: str, default_model: str = "") -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Ku dar firmware")
+        self.setMinimumWidth(420)
+        lay = QVBoxLayout(self)
+        lay.addWidget(label(f"Fayl: {filename}", "Hint", wrap=True))
+        form = QFormLayout()
+        self.model = QLineEdit(default_model)
+        self.model.setPlaceholderText("SM-A145F")
+        self.version = QLineEdit(); self.version.setPlaceholderText("A145FXXS6BXI2")
+        self.region = QLineEdit(); self.region.setPlaceholderText("XSG")
+        self.android = QLineEdit(); self.android.setPlaceholderText("14")
+        self.tool = QComboBox(); self.tool.addItems(["fastboot", "heimdall"])
+        form.addRow("Model *", self.model)
+        form.addRow("Version *", self.version)
+        form.addRow("Gobol", self.region)
+        form.addRow("Android", self.android)
+        form.addRow("Qalab", self.tool)
+        lay.addLayout(form)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok
+                                   | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        lay.addWidget(buttons)
+
+    def values(self) -> dict:
+        return {"model": self.model.text().strip(),
+                "version": self.version.text().strip(),
+                "region": self.region.text().strip(),
+                "android": self.android.text().strip(),
+                "tool": self.tool.currentText()}

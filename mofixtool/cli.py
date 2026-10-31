@@ -113,14 +113,30 @@ def cmd_frp(ns: argparse.Namespace) -> int:
 
 
 def cmd_firmware(ns: argparse.Namespace) -> int:
+    from pathlib import Path
     lib = FirmwareLibrary(CONFIG)
     if ns.fw_cmd == "list":
         items = lib.load()
         if not items:
-            print("Firmware library waa faaruq. Ku dar faylal rasmi ah.")
+            print("Firmware library waa faaruq. Ku dar: firmware add <fayl> ...")
         for fw in items:
             print(f"{fw.model:<14} {fw.region:<6} {fw.version:<18} "
                   f"{fw.tool:<9} {fw.file}")
+        print(f"\nLibrary: {CONFIG.firmware_dir}")
+        return 0
+    if ns.fw_cmd == "add":
+        path = Path(ns.file)
+        if not path.is_file():
+            print(f"Fayl lama helin: {path}", file=sys.stderr)
+            return 1
+        print(f"Lagu darayaa library-ga (sha256 + koobiyeyn)… {path.name}")
+        fw = lib.add(path, model=ns.model, region=ns.region, version=ns.version,
+                     android=ns.android, tool=ns.tool)
+        print(f"OK  {fw.model} · {fw.version} · {fw.region} · {fw.tool}")
+        print(f"    sha256 {fw.sha256[:16]}…{fw.sha256[-8:]} · "
+              f"{fw.size_bytes / 1e9:.2f} GB")
+        print(f"    meel: {CONFIG.firmware_dir / fw.file}")
+        return 0
     return 0
 
 
@@ -245,7 +261,15 @@ def build_parser() -> argparse.ArgumentParser:
     pr.set_defaults(func=cmd_repair)
 
     pw = sub.add_parser("firmware")
-    pw.add_argument("fw_cmd", choices=["list"])
+    pwsub = pw.add_subparsers(dest="fw_cmd", required=True)
+    pwsub.add_parser("list")
+    pwa = pwsub.add_parser("add", help="register a firmware file in the library")
+    pwa.add_argument("file", help="path to the firmware image/zip")
+    pwa.add_argument("--model", required=True, help="e.g. SM-A145F")
+    pwa.add_argument("--version", required=True, help="e.g. A145FXXS6BXI2")
+    pwa.add_argument("--region", default="", help="e.g. XSG")
+    pwa.add_argument("--android", default="", help="e.g. 14")
+    pwa.add_argument("--tool", default="fastboot", choices=["fastboot", "heimdall"])
     pw.set_defaults(func=cmd_firmware)
 
     ph = sub.add_parser("helper", help="on-device helper app for guided tests")

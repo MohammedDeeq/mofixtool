@@ -58,11 +58,20 @@ class FirmwareLibrary:
             "utf-8")
 
     def add(self, path: Path, model: str, region: str, version: str,
-            android: str, tool: str = "fastboot") -> Firmware:
-        digest = sha256_of(path)
+            android: str, tool: str = "fastboot", copy: bool = True) -> Firmware:
+        """Register a firmware file. If `copy` and the file is not already in
+        firmware_dir, copy it there (pre-flight reads it from firmware_dir)."""
+        path = Path(path)
+        dest = self.cfg.firmware_dir / path.name
+        if copy and path.resolve() != dest.resolve():
+            import shutil
+            self.cfg.firmware_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, dest)
+        src = dest if dest.exists() else path
+        digest = sha256_of(src)
         fw = Firmware(file=path.name, model=model, region=region,
                       version=version, android=android, sha256=digest,
-                      tool=tool, size_bytes=path.stat().st_size)
+                      tool=tool, size_bytes=src.stat().st_size)
         items = self.load()
         items = [i for i in items if i.file != fw.file] + [fw]
         self.save(items)

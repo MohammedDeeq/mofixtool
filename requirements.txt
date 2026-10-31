@@ -1,0 +1,21 @@
+# Mofixtool — Python dependencies
+# The application logic is 100% Python. It drives the official device
+# command-line tools (adb, fastboot, heimdall) through subprocess, which is
+# the robust, vendor-supported way to talk to Android devices.
+
+# Optional: faster USB hotplug detection on Linux (pyudev) / Windows (wmi).
+# They are optional imports — the app falls back to polling if absent.
+pyusb>=1.2.1
+
+# Backup encryption (AES-256-GCM) — software/backup.py.
+cryptography>=42
+
+# Desktop GUI (python -m mofixtool.gui). The CLI works without it.
+PySide6>=6.7
+# pyudev>=0.24.0        # Linux only, uncomment on Linux
+# wmi>=1.5.1            # Windows only, uncomment on Windows
+
+# Report rendering (HTML -> PDF). Optional; text/HTML report works without it.
+# reportlab>=4.0.0
+
+# Nothing else is required: sqlite3, subprocess, dataclasses, json are stdlib.

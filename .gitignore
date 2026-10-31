@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Android / Gradle (helper-app)
+helper-app/.gradle/
+helper-app/build/
+helper-app/app/build/
+helper-app/local.properties
+*.iml
+.idea/
+
+# Keep the built APK out of git; it is a release artifact
+helper-app/dist/*.apk
+
+# Mofixtool runtime data (never commit customer data / keys)
+*.sqlite3

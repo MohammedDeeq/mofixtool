@@ -9,6 +9,19 @@ shub firmware rasmi ah, backup, iyo maamul tikidh — dhammaantood si ammaan ah.
 > **recovery-ga rasmiga ah**. Factory reset wuxuu shaqeeyaa kaliya marka
 > **consent + caddaynta milkiyadda** la dhammaystiray.
 
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td align="center"><b>Guddiga — qalabka ku xiran</b><br><img src="docs/screenshots/1796016918539_image.png" alt="Guddiga" width="100%"></td>
+    <td align="center"><b>Baaritaanka cilladaha</b><br><img src="docs/screenshots/1796017008508_image.png" alt="Baaritaan" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Hagaajinta software</b><br><img src="docs/screenshots/1796016907334_image.png" alt="Hagaajin" width="100%"></td>
+    <td align="center"><b>Shub firmware rasmi ah (consent wizard)</b><br><img src="docs/screenshots/1796016943244_image.png" alt="Firmware" width="100%"></td>
+  </tr>
+</table>
+
 ## Waxa uu qabto
 
 | Qayb | Shaqo |

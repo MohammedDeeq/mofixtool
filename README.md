@@ -13,6 +13,7 @@ make encrypted backups and manage repair tickets — all in one place.
 <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/GUI-PySide6-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="PySide6" />
 <img src="https://img.shields.io/badge/Android-ADB%20%7C%20Fastboot-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="ADB and Fastboot" />
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-F7DF1E?style=for-the-badge" alt="MIT License" /></a>
 
 **⭐ If Mofixtool is useful to you, please star the repo — it helps more repair shops find it.**
 
@@ -181,6 +182,10 @@ All the logic — parsing, the job state machine, pre-flight checks, consent, th
 ## 🤝 Contributing
 
 Issues and pull requests are welcome! If you run a repair shop, feedback on real devices is especially valuable.
+
+## 📄 License
+
+[MIT](LICENSE) — free to use, modify and share. Please keep the copyright notice.
 
 ## 👤 Author
 
